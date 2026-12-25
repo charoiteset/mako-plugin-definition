@@ -4,6 +4,8 @@
 
 A side panel that defines the hard words in the open chat, as the agent writes.
 
+![Mako with an agent's chat open, and Definition beside it explaining five words from the answer. The project and the chat are invented](images/window.jpg)
+
 ![Definition in dark and light, with five words explained](images/panel.jpg)
 
 In its settings you choose how much to define, the model, and the type of definitions, in your own words: "only aviation terms", or "explain with an everyday example".
