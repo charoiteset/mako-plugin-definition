@@ -1,5 +1,5 @@
 id = "definition"
-version = "0.4.0"
+version = "0.5.0"
 publisher = "charoiteset"
 api = 2
 entry = "main.js"
@@ -14,7 +14,16 @@ slots = ["right"]
 scope = "session"
 chrome = "toolbar"
 
+[[contributes.block]]
+id = "models"
+title = "Definition: model"
+icon = "book-open"
+slots = ["tab"]
+
+[[contributes.command]]
+id = "choose-model"
+title = "Definition: choose a model"
+
 [contributes.settings]
-model = { type = "select", label = "Model", description = "Auto is the quickest. Bigger models take a few seconds longer.", default = "Auto (Haiku: fast)", options = ["Auto (Haiku: fast)", "Haiku", "Sonnet", "Opus", "Fable"] }
 amount = { type = "select", label = "How much to show", description = "Everything includes the basic terms too.", default = "Only important", options = ["Only important", "Some more", "Everything"] }
 kind = { type = "string", label = "Type of definitions", description = "In your own words, such as: only aviation terms, or explain with an everyday example. Empty means any type." }

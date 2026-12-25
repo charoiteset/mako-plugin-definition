@@ -1,10 +1,12 @@
 // Hands what the open chat's agent said to helper/server.mjs, which defines the words in it, and shows the helper's page.
+import { chooseModel } from "./models.js";
 import { setUp, setup } from "./setup.js";
 
 const ENOUGH = 12000; // characters, the newest
 
 export default {
   activate(mako) {
+    chooseModel(mako, { id: "definition", title: "Definition", icon: "book-open", jobs: [{"key": "model", "label": "Model", "about": "Picks the words and defines them. Auto uses Haiku if Mako starts with Claude, and otherwise the agent it does start with. Quick models show the words sooner."}] });
     mako.blocks.register("words", {
       state: { url: "", sent: "", problem: "" },
       refresh: 15, // also finds what an agent says in the middle of a long turn

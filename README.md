@@ -8,7 +8,7 @@ A side panel that defines the hard words in the open chat, as the agent writes.
 
 ![Mako with an agent's chat open, and Definition beside it explaining five words from the answer. The project and the chat are invented](images/window.jpg)
 
-In its settings you choose how much to define, the model, and the type of definitions, in your own words: "only aviation terms", or "explain with an everyday example".
+In its settings you choose how much to define and the type of definitions, in your own words: "only aviation terms", or "explain with an everyday example".
 
 ## Install
 
@@ -27,7 +27,8 @@ Update and remove it in Mako, under Settings > Plugins. Its helper follows by it
 
 ## Good to know
 
-- Needs a Mac, Mako 0.32.3 or later, [Node](https://nodejs.org) and [Claude Code](https://claude.com/claude-code), signed in.
+- Needs a Mac, Mako 0.32.3 or later, [Node](https://nodejs.org), and an agent that works in Mako, signed in, such as Claude Code or Codex.
+- **Model:** Auto uses the agent Mako starts with. To pick another, press Command+K and run **Definition: choose a model**. It lists every model you have in Mako.
 - What the agent said is sent to the model you picked, on your own account, and only while the panel is open. The words are kept in memory and never saved.
 
 The package is signed with the key fingerprint `85af-15c2-763d-c46d-2a2d-e364-690b-0b0f`. Something broken? [Open an issue](https://github.com/charoiteset/mako-plugin-definition/issues). [MIT licence](LICENSE).

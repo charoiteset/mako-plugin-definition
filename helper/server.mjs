@@ -1,6 +1,6 @@
 // Serves the page of words to Mako, on this Mac only. main.js leaves what an agent said in the "in" folder; a model picks the words and defines them.
 // The page's address holds a random word, so no other page can find it.
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -8,16 +8,14 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { modelFor, offerWhenAsked, question } from "./models.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MAKO = path.join(os.homedir(), "Library/Application Support/mako");
 const FILES = path.join(MAKO, "plugin-data/definition/files/global");
 const VIEW = path.join(FILES, "view.json");
 const IN = path.join(FILES, "in");
-const MANIFEST = path.join(here, "../plugin.toml");
-const TOOL = path.join(os.homedir(), "Library/Application Support/mako/plugin-data/definition/bin/mako"); // where install.sh puts it, for the plugins that need it
-const AUTO = "Auto (Haiku: fast)"; // as in plugin.toml
+const QUICK = { agent: "claude", id: "claude-haiku-5-5", efforts: ["low"] }; // on Auto, when Mako starts with Claude
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 const AGAIN = 15_000; // before trying again
 // Kept this short on purpose: with more rules Haiku thinks before it writes, and the first word takes 3 seconds instead of 1.
@@ -33,61 +31,14 @@ Answer only with one JSON object a line, like {"term":"ebb tide","means":"the ti
 // The user's own words from the plugin's settings. Haiku thinks first to follow them, so this takes a few seconds more.
 const readerFor = (kind, amount) => `${PICK[amount] ?? PICK["Only important"]} ${READER}` + (kind ? `\n\nMost important, the reader set the type of definitions they want: "${kind}". Pick only terms that fit it, and write every "means" that way, even if it takes a second sentence.` : "");
 
-// The models Mako says the user has, by the name the setting shows. A plugin's options are fixed in its manifest, so that's where they go; Mako notices.
-let models = new Map([[AUTO, { agent: "claude", id: "claude-haiku-5-5", efforts: ["low"] }]]);
-const CONFIG = path.join(MAKO, "config.json");
-const installed = (program) => process.env.PATH.split(":").some((folder) => fs.existsSync(path.join(folder, program)));
-// Every agent that's switched on in Mako and installed.
-function inMako() {
-  let agents = {};
-  try {
-    ({ agents = {} } = JSON.parse(fs.readFileSync(CONFIG, "utf8")));
-  } catch {} // nothing was changed from how Mako comes
-  return [...new Set(["claude", "codex", ...Object.keys(agents)])].filter((name) => agents[name]?.enabled !== false && installed(name));
-}
-async function listModels() {
-  const found = new Map([[AUTO, models.get(AUTO)]]);
-  for (const agent of inMako()) {
-    try {
-      const { stdout } = await promisify(execFile)(TOOL, ["api", "call", "--timeout", "10s", "list_agent_models", JSON.stringify({ agent })]);
-      for (const { id, name, efforts } of JSON.parse(stdout).models ?? []) if (!found.has(name || id)) found.set(name || id, { agent, id, efforts });
-    } catch (e) {
-      if (e.code !== "ENOENT") { console.error(new Date().toISOString(), `Couldn't list the models of ${agent}:`, e.message); continue; } // Mako isn't open yet, or the agent isn't signed in
-      for (const id of ["haiku", "sonnet", "opus", "fable"]) found.set(id[0].toUpperCase() + id.slice(1), { agent: "claude", id, efforts: ["low"] }); // no tool to ask with: Claude's own names for its newest
-      break;
-    }
-  }
-  if (found.size === 1) return;
-  models = found;
-  const manifest = fs.readFileSync(MANIFEST, "utf8");
-  if (!/^publisher = "local"/m.test(manifest)) return; // Mako stops updating a plugin from a registry once a file in it changes
-  const listed = manifest.replace(/^(model = .*options = )\[.*\]/m, (_, start) => `${start}[${[...found.keys()].map((name) => JSON.stringify(name)).join(", ")}]`);
-  if (listed === manifest) return;
-  fs.writeFileSync(`${MANIFEST}.new`, listed);
-  fs.renameSync(`${MANIFEST}.new`, MANIFEST);
-}
-listModels();
-setInterval(listModels, 10 * 60_000);
-
 const MANY = "Write one line for each term you pick, not only the first."; // GPT often stops after one otherwise
-const STREAMS = ["claude", "codex"]; // the rest are asked by Mako, which gives the whole answer at the end
-// Each with the user's own account and no tools. The rest have no switch for their tools, but nobody is there to approve one.
-function ask({ agent, id, efforts }, rules, text) {
-  if (!STREAMS.includes(agent)) {
-    const child = spawn(TOOL, ["api", "call", "--timeout", "60s", "run_agent_prompt", "-"], { cwd: os.tmpdir(), timeout: 60_000, stdio: ["pipe", "pipe", "ignore"] });
-    child.stdin.on("error", () => {}); // its end tells
-    child.stdin.end(JSON.stringify({ agent, model: id, effort: efforts?.includes("low") ? "low" : "", yolo: false, project: os.tmpdir(), prompt: `${rules}\n\n${MANY}\n\n${text}` }));
-    return child;
-  }
-  const effort = efforts?.includes("low") ? ["--effort", "low"] : [];
-  const [args, input] = agent === "codex"
-    ? [["exec", "-m", id, ...effort, "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "-s", "read-only", "--web-search", "disabled", "--no-read-memories", "--no-subagents",
-      ...["shell_tool", "unified_exec", "apps", "hooks", "plugins", "image_generation", "browser_use", "computer_use", "view_image"].flatMap((tool) => ["--disable", tool]), "-"], `${rules}\n\n${MANY}\n\n${text}`]
-    : [["-p", "--model", id, ...effort, "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence", "--output-format", "stream-json", "--include-partial-messages", "--verbose", "--system-prompt", rules], text];
-  const child = spawn(agent, args, { cwd: os.tmpdir(), timeout: 60_000, stdio: ["pipe", "pipe", "ignore"], env: { ...process.env, MAX_THINKING_TOKENS: "0" } }); // Haiku 4.5 thinks for long otherwise
+// Each with the user's own account and no tools.
+function ask(model, rules, text) {
+  const { how, program, args, input } = question(model, model.agent === "claude" ? rules : `${rules}\n\n${MANY}`, text, { stream: true });
+  const child = spawn(program, args, { cwd: os.tmpdir(), timeout: how === "mako" ? 90_000 : 60_000, stdio: ["pipe", "pipe", "ignore"], env: { ...process.env, MAX_THINKING_TOKENS: "0" } }); // Haiku 4.5 thinks for long otherwise
   child.stdin.on("error", () => {}); // it stopped before reading, which its end tells
   child.stdin.end(input);
-  return child;
+  return { child, streams: how !== "mako" }; // Mako gives the whole answer at the end
 }
 // What a line of its output adds to the answer. Codex gives its answer whole.
 const wrote = ({ event, type, item }) => (event?.delta?.type === "text_delta" ? event.delta.text : type === "item.completed" && item.type === "agent_message" ? item.text : "");
@@ -119,9 +70,8 @@ const OBJECT = /\{(?:[^"{}]|"(?:[^"\\]|\\.)*")*\}/g;
 async function define(chat, said) {
   const { wish, words: older } = chat, newer = [];
   const known = new Set(older.map(({ term }) => term.toLowerCase()));
-  if (!models.has(wish.model)) await listModels(); // it may not have been listed yet
-  const model = models.get(wish.model) ?? models.get(AUTO);
-  const child = ask(model, readerFor(wish.kind, wish.amount), `Already defined: ${[...known].join(", ") || "nothing"}\n\nText:\n${said.join("\n\n")}`);
+  const model = await modelFor("model", QUICK);
+  const { child, streams } = ask(model, readerFor(wish.kind, wish.amount), `Already defined: ${[...known].join(", ") || "nothing"}\n\nText:\n${said.join("\n\n")}`);
   const ended = new Promise((resolve, reject) => child.on("error", reject).on("close", resolve));
   ended.catch(() => {}); // it's awaited below, once the lines end
 
@@ -139,11 +89,11 @@ async function define(chat, said) {
   }
   let written = "", whole = "";
   for await (const line of readline.createInterface({ input: child.stdout })) {
-    if (!STREAMS.includes(model.agent)) { whole += line; continue; }
+    if (!streams) { whole += line; continue; }
     written = (written + wrote(JSON.parse(line))).replace(OBJECT, (object) => { add(object); return ""; });
   }
   const code = await ended;
-  if (code !== 0) throw new Error(`${model.id} stopped with ${code}`);
+  if (code !== 0) throw new Error(`${model.id || model.agent} stopped with ${code}`);
   if (whole) JSON.parse(whole).output.match(OBJECT)?.forEach(add);
 }
 
@@ -167,7 +117,7 @@ async function read(chat) {
 }
 
 function take(name) {
-  if (!name?.endsWith(".json")) return;
+  if (!name?.endsWith(".json") || name === "models.json") return; // that one asks for the list of models
   const file = path.join(IN, name);
   let said, kind, model, amount;
   try {
@@ -193,6 +143,7 @@ function take(name) {
 fs.mkdirSync(IN, { recursive: true });
 fs.watch(IN, (_, name) => take(name));
 fs.readdirSync(IN).forEach(take);
+offerWhenAsked();
 
 // Keeps the same address after a restart, so an open page carries on.
 function savedAddress() {
