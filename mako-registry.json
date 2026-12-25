@@ -1,0 +1,27 @@
+{
+  "format": "mako-registry/1",
+  "name": "Definition for Mako",
+  "plugins": [
+    {
+      "id": "definition",
+      "name": "Definition",
+      "description": "Short definitions of the hard words in the open chat",
+      "homepage": "https://github.com/charoiteset/mako-plugin-definition",
+      "publisher": "charoiteset",
+      "key": "ed25519:CC7KsAV1dbTl7gUB0rfO9Tf4jHPgqggnMQYkd6qdlcs",
+      "versions": [
+        {
+          "version": "0.4.0",
+          "api": 2,
+          "url": "https://github.com/charoiteset/mako-plugin-definition/releases/download/v0.4.0/definition-0.4.0.makoplugin",
+          "sha256": "272d3fa499453d363ef3b399654632ca463b99d680aec746d4f7a0437c95e6dd",
+          "size": 29601,
+          "permissions": [
+            "fs:data",
+            "sessions:read"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+id = "definition"
+version = "0.4.0"
+publisher = "charoiteset"
+api = 2
+entry = "main.js"
+permissions = ["fs:data", "sessions:read"]
+
+# Only a side panel: a sidebar page would stand in place of the chat it reads.
+[[contributes.block]]
+id = "words"
+title = "Definition"
+icon = "book-open"
+slots = ["right"]
+scope = "session"
+chrome = "toolbar"
+
+[contributes.settings]
+model = { type = "select", label = "Model", description = "Auto is the quickest. Bigger models take a few seconds longer.", default = "Auto (Haiku: fast)", options = ["Auto (Haiku: fast)", "Haiku", "Sonnet", "Opus", "Fable"] }
+amount = { type = "select", label = "How much to show", description = "Everything includes the basic terms too.", default = "Only important", options = ["Only important", "Some more", "Everything"] }
+kind = { type = "string", label = "Type of definitions", description = "In your own words, such as: only aviation terms, or explain with an everyday example. Empty means any type." }

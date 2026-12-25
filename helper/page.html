@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>definition</title>
+<style>
+/* Mako's own: colours from skin/theme.go. The lines are the Spotify plugin's. */
+:root { color-scheme: dark; --bg: #181b1a; --fg: #fafafa; --muted: #a1a5a4; }
+:root.light { color-scheme: light; --bg: #fff; --fg: #1a1a1e; --muted: #71717a; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { padding: 12px; background: var(--bg); color: var(--muted); font: 12px/17px var(--mono, ui-monospace), ui-monospace, monospace; font-variant-ligatures: none; cursor: default; }
+main { max-width: 480px; margin: 0 auto; overflow-wrap: anywhere; }
+h1 { font: inherit; }
+i { display: inline-block; width: 1ch; height: 14px; vertical-align: -2px; background: var(--fg); animation: breathe 1.6s ease-in-out infinite; }
+dl > div { margin-top: 1lh; animation: appear .5s; }
+dt { color: var(--fg); }
+dd { margin: 0; }
+@keyframes breathe { 50% { opacity: .15; } }
+@keyframes appear { from { opacity: 0; } }
+</style>
+
+<body>
+<main>
+  <h1>// definition</h1>
+  <p role="status">// <span id="note"></span><i id="reading"></i></p>
+  <dl id="words"></dl>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const shown = new Map(); // by term and meaning
+let news;
+
+// Mako's window tells the page whether it's light or dark, whichever theme is on, as it changes.
+const lightMako = matchMedia("(prefers-color-scheme: light)");
+lightMako.onchange = () => document.documentElement.classList.toggle("light", lightMako.matches);
+lightMako.onchange();
+
+function wearMako({ mono }) {
+  if (mono) document.body.style.setProperty("--mono", JSON.stringify(mono));
+}
+
+function say(note) {
+  $("note").textContent = note;
+  $("reading").hidden = Boolean(note);
+}
+
+function entry(key, { term, means }) {
+  const both = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+  dt.textContent = term;
+  dd.textContent = means;
+  both.append(dt, dd);
+  shown.set(key, both);
+  return both;
+}
+
+function show({ words, reading, failed, look }) {
+  wearMako(look);
+  say(reading ? "" : failed ? "that didn't work, trying again" : words.length ? `${words.length} ${words.length === 1 ? "word" : "words"}` : "nothing to define yet");
+  words.forEach((word, i) => {
+    const key = JSON.stringify(word), line = shown.get(key) ?? entry(key, word);
+    if ($("words").children[i] !== line) $("words").insertBefore(line, $("words").children[i] ?? null); // moving one would fade it in again
+  });
+  while ($("words").children.length > words.length) $("words").lastChild.remove(); // another type of definitions was asked for
+}
+
+function listen() {
+  news?.close();
+  if (document.hidden) return;
+  news = new EventSource(`words${location.search}`);
+  news.onmessage = ({ data }) => show(JSON.parse(data));
+  news.onerror = () => say("the helper isn't running, trying again");
+}
+document.addEventListener("visibilitychange", listen);
+listen();
+</script>
