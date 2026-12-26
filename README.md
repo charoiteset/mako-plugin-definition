@@ -10,6 +10,8 @@ A side panel that defines the hard words in the open chat, as the agent writes.
 
 In its settings you choose how much to define and the type of definitions, in your own words: "only aviation terms", or "explain with an everyday example".
 
+**Highlight a word or a phrase** in the chat while the panel is open, and its meaning goes on top of the list. This needs a Mako with [this change](https://github.com/ironpark/mako/pull/311), which isn't in a release yet. In others, highlighting does nothing.
+
 ## Install
 
 **Let an agent do it.** Paste this into any chat in Mako:
@@ -29,6 +31,6 @@ Update and remove it in Mako, under Settings > Plugins. Its helper follows by it
 
 - Needs a Mac, Mako 0.32.3 or later, [Node](https://nodejs.org), and an agent that works in Mako, signed in, such as Claude Code or Codex.
 - **Model:** Auto uses the agent Mako starts with. To pick another, press Command+K and run **Definition: choose a model**. It lists every model you have in Mako.
-- What the agent said is sent to the model you picked, on your own account, and only while the panel is open. The words are kept in memory and never saved.
+- What the agent said, and what you highlight, is sent to the model you picked, on your own account, and only while the panel is open. The words are kept in memory and never saved.
 
 The package is signed with the key fingerprint `85af-15c2-763d-c46d-2a2d-e364-690b-0b0f`. Something broken? [Open an issue](https://github.com/charoiteset/mako-plugin-definition/issues). [MIT licence](LICENSE).

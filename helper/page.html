@@ -49,7 +49,8 @@ function say(note) {
 function entry(key, { term, means }) {
   const both = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
   dt.textContent = term;
-  dd.textContent = means;
+  if (means) dd.textContent = means;
+  else dd.append(document.createElement("i")); // it's being written
   both.append(dt, dd);
   shown.set(key, both);
   return both;
@@ -58,11 +59,12 @@ function entry(key, { term, means }) {
 function show({ words, reading, failed, look }) {
   wearMako(look);
   say(reading ? "" : failed ? "that didn't work, trying again" : words.length ? `${words.length} ${words.length === 1 ? "word" : "words"}` : "nothing to define yet");
+  const keys = words.map((word) => JSON.stringify(word));
+  for (const [key, line] of shown) if (!keys.includes(key)) { line.remove(); shown.delete(key); } // first, so that the rest needn't move
   words.forEach((word, i) => {
-    const key = JSON.stringify(word), line = shown.get(key) ?? entry(key, word);
+    const key = keys[i], line = shown.get(key) ?? entry(key, word);
     if ($("words").children[i] !== line) $("words").insertBefore(line, $("words").children[i] ?? null); // moving one would fade it in again
   });
-  while ($("words").children.length > words.length) $("words").lastChild.remove(); // another type of definitions was asked for
 }
 
 function listen() {
