@@ -11,6 +11,17 @@
       "key": "ed25519:CC7KsAV1dbTl7gUB0rfO9Tf4jHPgqggnMQYkd6qdlcs",
       "versions": [
         {
+          "version": "0.6.1",
+          "api": 2,
+          "url": "https://github.com/charoiteset/mako-plugin-definition/releases/download/v0.6.1/definition-0.6.1.makoplugin",
+          "sha256": "12dea504e839b26989fb8b5e3f0d0b9282a038b41e6c0cebc93937ea6c3cd2e9",
+          "size": 45371,
+          "permissions": [
+            "fs:data",
+            "sessions:read"
+          ]
+        },
+        {
           "version": "0.6.0",
           "api": 2,
           "url": "https://github.com/charoiteset/mako-plugin-definition/releases/download/v0.6.0/definition-0.6.0.makoplugin",
