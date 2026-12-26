@@ -10,7 +10,7 @@ A side panel that defines the hard words in the open chat, as the agent writes.
 
 In its settings you choose how much to define and the type of definitions, in your own words: "only aviation terms", or "explain with an everyday example".
 
-**Highlight a word or a phrase** in the chat while the panel is open, and its meaning goes on top of the list. This needs a Mako with [this change](https://github.com/ironpark/mako/pull/311), which isn't in a release yet. In others, highlighting does nothing.
+**Highlight a word or a phrase** in the chat while the panel is open, and its meaning goes on top of the list. This only works in a Mako you build yourself with [this change](https://github.com/charoiteset/mako/commit/5ed4ffeb42d8aa40173fda670cb14a9757f392ad). In the official Mako, highlighting does nothing, and everything else works the same.
 
 ## Install
 
